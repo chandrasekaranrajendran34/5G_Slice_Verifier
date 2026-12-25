@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "5G Network Slice SLA Policy",
+  "description": "Synthetic SLA and admission policy definitions for E1-E5.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "policy_id",
+    "service_type",
+    "minimum_bandwidth_mbps",
+    "maximum_latency_ms",
+    "minimum_reliability",
+    "maximum_compute_vcpu",
+    "maximum_memory_gb",
+    "allowed_isolation_levels",
+    "counter_offer_allowed",
+    "maximum_latency_relaxation_percent",
+    "maximum_bandwidth_reduction_percent"
+  ],
+  "properties": {
+    "policy_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "service_type": {
+      "type": "string",
+      "enum": ["eMBB", "URLLC", "mMTC"]
+    },
+    "minimum_bandwidth_mbps": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "maximum_latency_ms": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "minimum_reliability": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1
+    },
+    "maximum_compute_vcpu": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "maximum_memory_gb": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "allowed_isolation_levels": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["standard", "dedicated", "strict"]
+      }
+    },
+    "counter_offer_allowed": {
+      "type": "boolean"
+    },
+    "maximum_latency_relaxation_percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "maximum_bandwidth_reduction_percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    }
+  }
+}

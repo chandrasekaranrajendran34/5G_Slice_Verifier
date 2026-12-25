@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "5G Network Slice Service Request",
+  "description": "Common synthetic service-request schema for E1-E5 experiments.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "tenant_id",
+    "arrival_time_s",
+    "service_type",
+    "bandwidth_mbps",
+    "compute_vcpu",
+    "memory_gb",
+    "latency_requirement_ms",
+    "reliability_requirement",
+    "priority",
+    "duration_s",
+    "isolation_level"
+  ],
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tenant_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "arrival_time_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "service_type": {
+      "type": "string",
+      "enum": ["eMBB", "URLLC", "mMTC"]
+    },
+    "bandwidth_mbps": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "compute_vcpu": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "memory_gb": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "latency_requirement_ms": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "reliability_requirement": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "duration_s": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "isolation_level": {
+      "type": "string",
+      "enum": ["standard", "dedicated", "strict"]
+    }
+  }
+}

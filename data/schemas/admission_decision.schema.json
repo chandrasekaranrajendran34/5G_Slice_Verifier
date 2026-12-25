@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "5G Slice Admission Decision",
+  "description": "Admission and verification decision record for E1-E5.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "decision_id",
+    "request_id",
+    "experiment_id",
+    "method_id",
+    "decision",
+    "decision_reason",
+    "verifier_enabled",
+    "verifier_passed",
+    "violated_constraints",
+    "decision_latency_ms",
+    "timestamp_s"
+  ],
+  "properties": {
+    "decision_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "experiment_id": {
+      "type": "string",
+      "enum": ["E1", "E2", "E3", "E4", "E5"]
+    },
+    "method_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision": {
+      "type": "string",
+      "enum": ["admit", "reject", "counter_offer"]
+    },
+    "decision_reason": {
+      "type": "string"
+    },
+    "verifier_enabled": {
+      "type": "boolean"
+    },
+    "verifier_passed": {
+      "type": ["boolean", "null"]
+    },
+    "violated_constraints": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "counter_offer": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "bandwidth_mbps": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "latency_requirement_ms": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "reliability_requirement": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "decision_latency_ms": {
+      "type": "number",
+      "minimum": 0
+    },
+    "timestamp_s": {
+      "type": "number",
+      "minimum": 0
+    }
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "5G Slice SLA Negotiation Record",
+  "description": "Synthetic SLA counter-offer, tenant response and final verification record.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "negotiation_id",
+    "request_id",
+    "decision_id",
+    "attempt_number",
+    "offered_bandwidth_mbps",
+    "offered_latency_ms",
+    "offered_reliability",
+    "tenant_response",
+    "final_verification_status",
+    "event_timestamp_s",
+    "record_origin"
+  ],
+  "properties": {
+    "negotiation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "attempt_number": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "offered_bandwidth_mbps": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "offered_latency_ms": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "offered_reliability": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "tenant_response": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "accepted",
+        "rejected"
+      ]
+    },
+    "final_verification_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "passed",
+        "failed",
+        "not_required"
+      ]
+    },
+    "event_timestamp_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "record_origin": {
+      "type": "string",
+      "const": "synthetic"
+    },
+    "negotiation_reason": {
+      "type": ["string", "null"]
+    },
+    "evaluator_notes": {
+      "type": ["string", "null"]
+    }
+  }
+}

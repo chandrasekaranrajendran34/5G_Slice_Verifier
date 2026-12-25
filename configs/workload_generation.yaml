@@ -1,0 +1,206 @@
+project:
+  name: 5G_Slice_Verifier
+  dataset_version: '1.0'
+  data_origin: synthetic
+  experiments:
+  - E1
+  - E2
+  - E3
+  - E4
+  - E5
+reproducibility:
+  random_seeds:
+  - 42
+  - 43
+  - 44
+  - 45
+  - 46
+  generator_version: 1.0.0
+  matched_workloads: true
+  deterministic_generation: true
+workload:
+  requests_per_seed: 300
+  service_types:
+  - eMBB
+  - URLLC
+  - mMTC
+  capacity_regimes:
+  - normal
+  - near_capacity
+  - overloaded
+  distribution:
+    strategy: stratified
+    requests_per_service_type: 100
+    requests_per_capacity_regime: 100
+  arrival:
+    duration_seconds: 3600
+    pattern: uniformly_distributed
+    allow_simultaneous_arrivals: true
+network:
+  network_id: synthetic_5g_network_01
+  total_capacity:
+    bandwidth_mbps: 1000
+    compute_vcpu: 128
+    memory_gb: 512
+  initial_available_capacity:
+    normal:
+      bandwidth_fraction:
+      - 0.65
+      - 0.85
+      compute_fraction:
+      - 0.65
+      - 0.85
+      memory_fraction:
+      - 0.65
+      - 0.85
+    near_capacity:
+      bandwidth_fraction:
+      - 0.25
+      - 0.45
+      compute_fraction:
+      - 0.25
+      - 0.45
+      memory_fraction:
+      - 0.25
+      - 0.45
+    overloaded:
+      bandwidth_fraction:
+      - 0.05
+      - 0.2
+      compute_fraction:
+      - 0.05
+      - 0.2
+      memory_fraction:
+      - 0.05
+      - 0.2
+services:
+  eMBB:
+    bandwidth_mbps:
+    - 50
+    - 200
+    compute_vcpu:
+    - 1
+    - 8
+    memory_gb:
+    - 2
+    - 16
+    latency_requirement_ms:
+    - 20
+    - 100
+    reliability_requirement:
+    - 0.99
+    - 0.999
+    priority:
+    - 1
+    - 4
+    duration_s:
+    - 300
+    - 3600
+    isolation_levels:
+    - standard
+    - dedicated
+  URLLC:
+    bandwidth_mbps:
+    - 5
+    - 30
+    compute_vcpu:
+    - 1
+    - 4
+    memory_gb:
+    - 1
+    - 8
+    latency_requirement_ms:
+    - 1
+    - 10
+    reliability_requirement:
+    - 0.999
+    - 0.99999
+    priority:
+    - 3
+    - 5
+    duration_s:
+    - 60
+    - 1800
+    isolation_levels:
+    - dedicated
+    - strict
+  mMTC:
+    bandwidth_mbps:
+    - 0.1
+    - 2
+    compute_vcpu:
+    - 0.1
+    - 1
+    memory_gb:
+    - 0.25
+    - 2
+    latency_requirement_ms:
+    - 50
+    - 500
+    reliability_requirement:
+    - 0.95
+    - 0.99
+    priority:
+    - 1
+    - 3
+    duration_s:
+    - 300
+    - 7200
+    isolation_levels:
+    - standard
+    - dedicated
+output:
+  root_directory: data/generated
+  seed_directory_pattern: seed_{seed}
+  request_file: service_requests.csv
+  capacity_file: network_capacity_snapshots.csv
+  sla_policy_file: sla_policies.csv
+  manifest_file: manifest.json
+  mapping_file: request_capacity_map.csv
+validation:
+  enforce_positive_resource_requirements: true
+  enforce_available_capacity_not_above_total: true
+  enforce_valid_service_types: true
+  enforce_unique_request_ids: true
+  enforce_matched_workloads: true
+  enforce_synthetic_data_label: true
+sla_policies:
+  eMBB:
+    policy_id: SLA_EMBB_001
+    minimum_bandwidth_mbps: 40
+    maximum_latency_ms: 100
+    minimum_reliability: 0.99
+    maximum_compute_vcpu: 8
+    maximum_memory_gb: 16
+    allowed_isolation_levels:
+    - standard
+    - dedicated
+    counter_offer_allowed: true
+    maximum_latency_relaxation_percent: 10
+    maximum_bandwidth_reduction_percent: 20
+  URLLC:
+    policy_id: SLA_URLLC_001
+    minimum_bandwidth_mbps: 5
+    maximum_latency_ms: 10
+    minimum_reliability: 0.999
+    maximum_compute_vcpu: 4
+    maximum_memory_gb: 8
+    allowed_isolation_levels:
+    - dedicated
+    - strict
+    counter_offer_allowed: false
+    maximum_latency_relaxation_percent: 0
+    maximum_bandwidth_reduction_percent: 0
+  mMTC:
+    policy_id: SLA_MMTC_001
+    minimum_bandwidth_mbps: 0.08
+    maximum_latency_ms: 500
+    minimum_reliability: 0.95
+    maximum_compute_vcpu: 1
+    maximum_memory_gb: 2
+    allowed_isolation_levels:
+    - standard
+    - dedicated
+    counter_offer_allowed: true
+    maximum_latency_relaxation_percent: 20
+    maximum_bandwidth_reduction_percent: 20

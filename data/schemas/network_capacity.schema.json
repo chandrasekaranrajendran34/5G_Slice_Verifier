@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "5G Network Resource Capacity",
+  "description": "Synthetic network capacity snapshot for E1-E5.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "capacity_snapshot_id",
+    "timestamp_s",
+    "network_id",
+    "total_bandwidth_mbps",
+    "available_bandwidth_mbps",
+    "total_compute_vcpu",
+    "available_compute_vcpu",
+    "total_memory_gb",
+    "available_memory_gb",
+    "baseline_latency_ms",
+    "capacity_status"
+  ],
+  "properties": {
+    "capacity_snapshot_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "timestamp_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "network_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "total_bandwidth_mbps": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "available_bandwidth_mbps": {
+      "type": "number",
+      "minimum": 0
+    },
+    "total_compute_vcpu": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "available_compute_vcpu": {
+      "type": "number",
+      "minimum": 0
+    },
+    "total_memory_gb": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "available_memory_gb": {
+      "type": "number",
+      "minimum": 0
+    },
+    "baseline_latency_ms": {
+      "type": "number",
+      "minimum": 0
+    },
+    "capacity_status": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "near_capacity",
+        "overloaded"
+      ]
+    }
+  }
+}

@@ -33,3 +33,4 @@ accelerate
 
 # Optional explainability
 # shap
+jsonschema>=4.18,<4.24

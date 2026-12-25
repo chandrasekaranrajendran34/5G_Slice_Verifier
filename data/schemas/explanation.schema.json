@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "5G Slice Admission Explanation",
+  "description": "Explanation and evidence record for E5 faithfulness evaluation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "explanation_id",
+    "decision_id",
+    "request_id",
+    "method_id",
+    "explanation_text",
+    "claimed_constraints",
+    "evidence_constraints",
+    "unsupported_claims",
+    "faithfulness_status"
+  ],
+  "properties": {
+    "explanation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "method_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "explanation_text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "claimed_constraints": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "evidence_constraints": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "unsupported_claims": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "faithfulness_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "faithful",
+        "partially_faithful",
+        "unfaithful"
+      ]
+    },
+    "faithfulness_score": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "evaluator_notes": {
+      "type": ["string", "null"]
+    }
+  }
+}

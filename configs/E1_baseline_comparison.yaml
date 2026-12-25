@@ -1,0 +1,89 @@
+experiment:
+  id: E1
+  name: baseline_comparison
+  status: draft
+
+reproducibility:
+  seeds: [42, 43, 44, 45, 46]
+  matched_workloads: true
+  preserve_raw_results: true
+
+simulation:
+  environment: 5g_network_slice_simulator
+  execution_platform: google_colab
+  capacity_model: configurable_simulated_capacity
+  workload_profile: common_matched_workload
+  request_count_per_seed: 300
+  request_count_status: provisional
+  service_types: [eMBB, URLLC, mMTC]
+
+comparison_arms:
+  - id: A1
+    name: Threshold-based admission
+    method: threshold
+    category: rule_based
+    enabled: true
+
+  - id: A2
+    name: Greedy admission
+    method: greedy
+    category: heuristic
+    enabled: true
+
+  - id: A3
+    name: MILP admission optimisation
+    method: milp
+    category: mathematical_optimisation
+    solver: scipy.optimize.milp
+    enabled: true
+
+  - id: A4
+    name: Weighted multi-criteria scoring
+    method: weighted_scoring
+    category: decision_algorithm
+    enabled: true
+
+  - id: A5
+    name: Proposed LLM multi-agent framework
+    method: llm_multi_agent_with_verifier
+    category: proposed_framework
+    enabled: true
+
+admission:
+  outcomes: [admit, reject, counter_offer]
+  enforce_capacity_constraints: true
+  enforce_sla_constraints: true
+  enforce_policy_constraints: true
+  enforce_isolation_constraints: true
+
+llm:
+  enabled_for: [A5]
+  provider: configurable
+  model: configurable
+  temperature: 0.1
+  max_tokens: 1024
+  timeout_seconds: 60
+  record_model_metadata: true
+
+evaluation:
+  primary_metrics:
+    - admission_ratio
+    - sla_satisfaction
+    - resource_utilization
+    - constraint_violation_rate
+  secondary_metrics:
+    - mean_decision_latency_ms
+    - accepted_requests
+    - rejected_requests
+    - counter_offer_requests
+  statistical_analysis:
+    report_mean: true
+    report_standard_deviation: true
+    confidence_interval: true
+    paired_comparison: true
+
+outputs:
+  root_directory: results/E1
+  save_raw_decisions: true
+  save_aggregate_metrics: true
+  save_run_metadata: true

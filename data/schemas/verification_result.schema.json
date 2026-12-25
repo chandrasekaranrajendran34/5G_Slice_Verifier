@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "verification_result.schema.json",
+  "title": "Deterministic Verification Result",
+  "description": "Auditable result produced by the deterministic admission verifier.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "verification_id",
+    "request_id",
+    "policy_id",
+    "timestamp_s",
+    "verification_scope",
+    "verification_passed",
+    "resource_feasibility",
+    "sla_policy_compatibility",
+    "performance_evidence_status",
+    "checks",
+    "violated_constraints",
+    "verification_reason",
+    "tolerance"
+  ],
+  "properties": {
+    "verification_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "request_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "policy_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "timestamp_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "verification_scope": {
+      "const": "resource_and_policy_compatibility_only"
+    },
+    "verification_passed": {
+      "type": "boolean"
+    },
+    "resource_feasibility": {
+      "type": "boolean"
+    },
+    "sla_policy_compatibility": {
+      "type": "boolean"
+    },
+    "performance_evidence_status": {
+      "const": "unavailable"
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resource",
+        "sla"
+      ],
+      "properties": {
+        "resource": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        "sla": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "violated_constraints": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "verification_reason": {
+      "type": "string"
+    },
+    "tolerance": {
+      "type": "number",
+      "minimum": 0
+    }
+  }
+}
