@@ -1,0 +1,184 @@
+"""Common evaluation metrics for E1-E5."""
+
+import math
+import statistics
+from collections import Counter
+
+
+VALID_DECISIONS = {"admit", "reject", "counter_offer"}
+
+
+def _number(value):
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)) and math.isfinite(value):
+        return float(value)
+    return None
+
+
+def calculate_run_metrics(records):
+    """Calculate metrics for one experiment arm and one seed."""
+
+    records = list(records)
+    total = len(records)
+
+    if total == 0:
+        raise ValueError("records must not be empty")
+
+    decisions = []
+    for record in records:
+        decision = record.get("decision")
+        if decision not in VALID_DECISIONS and decision != "not_evaluated":
+            raise ValueError("Invalid or missing decision: {!r}".format(
+                decision
+            ))
+        decisions.append(decision)
+
+    counts = Counter(decisions)
+    admitted = counts["admit"]
+    rejected = counts["reject"]
+    counter_offers = counts["counter_offer"]
+    evaluated_total = admitted + rejected + counter_offers
+    not_evaluated = counts["not_evaluated"]
+
+    # Only explicitly supplied evidence is used.
+    sla_values = [
+        record["sla_satisfied"]
+        for record in records
+        if isinstance(record.get("sla_satisfied"), bool)
+    ]
+
+    violation_values = [
+        record["constraint_violation"]
+        for record in records
+        if isinstance(record.get("constraint_violation"), bool)
+    ]
+
+    latency_values = [
+        value for value in (
+            _number(record.get("decision_latency_ms"))
+            for record in records
+        )
+        if value is not None
+    ]
+
+    utilization_values = [
+        value for value in (
+            _number(record.get("resource_utilization"))
+            for record in records
+        )
+        if value is not None
+    ]
+
+    input_tokens = [
+        value for value in (
+            _number(record.get("input_tokens"))
+            for record in records
+        )
+        if value is not None
+    ]
+
+    output_tokens = [
+        value for value in (
+            _number(record.get("output_tokens"))
+            for record in records
+        )
+        if value is not None
+    ]
+
+    def mean_or_none(values):
+        return statistics.mean(values) if values else None
+
+    return {
+        "request_count": total,
+        "admitted_requests": admitted,
+        "rejected_requests": rejected,
+        "counter_offer_requests": counter_offers,
+        "admission_ratio": admitted / evaluated_total if evaluated_total else None,
+        "rejection_rate": rejected / evaluated_total if evaluated_total else None,
+        "counter_offer_rate": counter_offers / evaluated_total if evaluated_total else None,
+        "sla_satisfaction": (
+            sum(sla_values) / len(sla_values) if sla_values else None
+        ),
+        "sla_evidence_count": len(sla_values),
+        "constraint_violation_rate": (
+            sum(violation_values) / len(violation_values)
+            if violation_values else None
+        ),
+        "constraint_evidence_count": len(violation_values),
+        "mean_decision_latency_ms": mean_or_none(latency_values),
+        "latency_measurement_count": len(latency_values),
+        "mean_resource_utilization": mean_or_none(utilization_values),
+        "resource_measurement_count": len(utilization_values),
+        "total_input_tokens": sum(input_tokens) if input_tokens else None,
+        "total_output_tokens": sum(output_tokens) if output_tokens else None,
+        "token_measurement_count": min(
+            len(input_tokens), len(output_tokens)
+        ),
+        "evaluated_request_count": evaluated_total,
+        "not_evaluated_requests": not_evaluated,
+    }
+
+
+def aggregate_values(values, confidence=0.95):
+    """Aggregate independent run-level values with a t-based CI."""
+
+    clean = [
+        value for value in (_number(v) for v in values)
+        if value is not None
+    ]
+
+    if not clean:
+        return {
+            "n": 0,
+            "mean": None,
+            "standard_deviation": None,
+            "confidence_interval": None,
+        }
+
+    mean = statistics.mean(clean)
+    sd = statistics.stdev(clean) if len(clean) > 1 else None
+
+    # t critical values for the five-seed design.
+    # General approximation is deliberately not substituted for
+    # an exact small-sample t critical value.
+    t_critical = {
+        0.90: {2: 2.920, 3: 2.353, 4: 2.132, 5: 2.015},
+        0.95: {2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571},
+        0.99: {2: 9.925, 3: 5.841, 4: 4.604, 5: 4.032},
+    }
+
+    ci = None
+    if sd is not None and len(clean) >= 2:
+        critical = t_critical.get(confidence, {}).get(len(clean))
+        if critical is not None:
+            margin = critical * sd / math.sqrt(len(clean))
+            ci = [mean - margin, mean + margin]
+
+    return {
+        "n": len(clean),
+        "mean": mean,
+        "standard_deviation": sd,
+        "confidence_interval": ci,
+    }
+
+
+def aggregate_run_metrics(run_metrics):
+    """Aggregate run-level metrics across seeds."""
+
+    metric_names = (
+        "admission_ratio",
+        "rejection_rate",
+        "counter_offer_rate",
+        "sla_satisfaction",
+        "constraint_violation_rate",
+        "mean_decision_latency_ms",
+        "mean_resource_utilization",
+    )
+
+    return {
+        name: aggregate_values(
+            [run.get(name) for run in run_metrics]
+        )
+        for name in metric_names
+    }

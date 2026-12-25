@@ -266,6 +266,17 @@ class CoordinatorAgent(BaseAgent):
 
             outcome = negotiation_result.get("outcome")
 
+            # Support the negotiation adapter's decision field while
+            # maintaining the Coordinator's canonical outcome contract.
+            if outcome is None:
+                negotiation_decision = negotiation_result.get("decision")
+                if negotiation_decision == "accepted":
+                    outcome = "accepted"
+                elif negotiation_decision in {"pending", "counter_offer"}:
+                    outcome = "pending"
+                else:
+                    outcome = "rejected"
+
             if outcome != "accepted":
                 return {
                     "request_id": context.request_id,
@@ -407,6 +418,9 @@ class CoordinatorAgent(BaseAgent):
         return {
             "request_id": context.request_id,
             "final_decision": "admit" if passed else "reject",
+            "verification_passed": bool(
+                verification.get("verification_passed", False)
+            ),
             "decision_reason": (
                 "Independent deterministic verification passed"
                 if passed

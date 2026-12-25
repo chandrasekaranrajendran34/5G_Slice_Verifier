@@ -1,0 +1,163 @@
+"""A3 time-window batch preparation and MILP execution interface."""
+
+import math
+from collections import defaultdict
+
+from slice_verifier.experiments.a3_milp_model import build_a3_model
+from slice_verifier.experiments.a3_solver import solve_a3_milp
+
+
+class A3BatchScheduler:
+    def __init__(self, window_seconds=60.0, solver_function=None):
+        self.window_seconds = float(window_seconds)
+        if not math.isfinite(self.window_seconds) or self.window_seconds <= 0:
+            raise ValueError("window_seconds must be finite and positive")
+        self.solver_function = solver_function
+
+    @staticmethod
+    def _allocation(request):
+        return {
+            "bandwidth_mbps": float(request["bandwidth_mbps"]),
+            "compute_vcpu": float(request["compute_vcpu"]),
+            "memory_gb": float(request["memory_gb"]),
+        }
+
+    @staticmethod
+    def _capacity(snapshot):
+        return {
+            "bandwidth_mbps": float(snapshot["available_bandwidth_mbps"]),
+            "compute_vcpu": float(snapshot["available_compute_vcpu"]),
+            "memory_gb": float(snapshot["available_memory_gb"]),
+        }
+
+    def run(self, workload_items):
+        """Prepare and solve A3 batches.
+
+        Each item must contain request, capacity_snapshot, sla_policy,
+        capacity_regime and seed. No resource reservation is performed here.
+        """
+        if not isinstance(workload_items, (list, tuple)):
+            raise ValueError("workload_items must be a list or tuple")
+
+        scenarios = defaultdict(list)
+        seen = set()
+
+        for item in workload_items:
+            request = item["request"]
+            request_id = request["request_id"]
+
+            if request_id in seen:
+                raise ValueError("duplicate request_id: " + request_id)
+            seen.add(request_id)
+
+            regime = item["capacity_regime"]
+            arrival = float(request["arrival_time_s"])
+            if not math.isfinite(arrival) or arrival < 0:
+                raise ValueError("invalid arrival_time_s")
+
+            window_id = int(arrival // self.window_seconds)
+            scenarios[(item["seed"], regime, window_id)].append(item)
+
+        output = []
+
+        for (seed, regime, window_id), items in sorted(scenarios.items()):
+            items.sort(key=lambda x: (
+                float(x["request"]["arrival_time_s"]),
+                x["request"]["request_id"],
+            ))
+
+            decision_time = (window_id + 1) * self.window_seconds
+            first_snapshot = items[0]["capacity_snapshot"]
+            signature = self._capacity(first_snapshot)
+
+            for item in items[1:]:
+                if self._capacity(item["capacity_snapshot"]) != signature:
+                    raise ValueError(
+                        "capacity snapshot differs within scenario window"
+                    )
+
+            candidates = []
+            compatibility = {}
+
+            for item in items:
+                request = item["request"]
+                policy = item["sla_policy"]
+
+                from slice_verifier.verification.sla_checker import (
+                    check_sla_compatibility,
+                )
+
+                result = check_sla_compatibility(
+                    request, self._allocation(request), policy
+                )
+                compatible = bool(
+                    result.get("compatible", result.get("is_compatible", False))
+                    if isinstance(result, dict) else result
+                )
+                compatibility[request["request_id"]] = compatible
+
+                duration = float(request["duration_s"])
+                if not math.isfinite(duration) or duration <= 0:
+                    raise ValueError("invalid service duration")
+
+                candidates.append({
+                    "request_id": request["request_id"],
+                    "priority": float(request["priority"]),
+                    "allocation": self._allocation(request),
+                    "start_time_s": decision_time,
+                    "end_time_s": decision_time + duration,
+                    "eligible": compatible,
+                })
+
+            model = build_a3_model(candidates, signature)
+
+            if self.solver_function is None:
+                result = solve_a3_milp(model)
+            else:
+                result = solve_a3_milp(
+                    model, milp_function=self.solver_function
+                )
+
+            selected = set(result.get("selected_request_ids", []))
+            status = result["status"]
+
+            for item in items:
+                request = item["request"]
+                request_id = request["request_id"]
+                compatible = compatibility[request_id]
+
+                if status == "optimal":
+                    decision = (
+                        "admit" if request_id in selected else "reject"
+                    )
+                else:
+                    decision = "not_evaluated"
+
+                output.append({
+                    "request_id": request_id,
+                    "seed": item["seed"],
+                    "capacity_regime": regime,
+                    "policy": "A3",
+                    "window_id": window_id,
+                    "decision_time_s": decision_time,
+                    "service_start_time_s": decision_time,
+                    "scheduling_wait_s": (
+                        decision_time - float(request["arrival_time_s"])
+                    ),
+                    "sla_compatible": compatible,
+                    "decision": decision,
+                    "solver_status": status,
+                    "solver": result.get("solver"),
+                    "solver_objective_value": result.get("objective_value"),
+                    "performance_evidence_status": "unavailable",
+                })
+
+        return sorted(
+            output,
+            key=lambda x: (
+                x["seed"],
+                x["capacity_regime"],
+                x["window_id"],
+                x["request_id"],
+            ),
+        )
