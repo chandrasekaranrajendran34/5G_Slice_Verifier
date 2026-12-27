@@ -102,6 +102,31 @@ class TestE4SlaRenegotiation(unittest.TestCase):
             result = method(self.item)
             self.assertFalse(result["resource_reservation_performed"])
 
+    def test_no_counter_offer_path_reserves_resources(self):
+        import copy
+
+        for response, allowed in (
+            ("pending", True),
+            ("accepted", True),
+            ("rejected", True),
+            ("accepted", False),
+        ):
+            with self.subTest(response=response, allowed=allowed):
+                item = copy.deepcopy(self.item)
+                item["sla_policy"]["counter_offer_allowed"] = allowed
+                item["tenant_response"] = response
+
+                for arm in ("D1", "D2"):
+                    method = self.make_method(arm)
+                    with patch(
+                        "slice_verifier.experiments.e4_method_registry._verify",
+                        return_value={"verification_passed": True},
+                    ):
+                        result = method(item)
+                    self.assertFalse(
+                        result["resource_reservation_performed"]
+                    )
+
     def test_resource_feasible_assessor_schema_is_accepted(self):
         method = self.make_method("D2")
         method.components["resource"].assess.side_effect = [

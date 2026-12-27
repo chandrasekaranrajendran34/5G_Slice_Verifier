@@ -56,7 +56,11 @@ class E4SlaRenegotiationMethod:
                 else "reject"
             )
 
-        elif decision == "counter_offer":
+        elif decision == "counter_offer" or (
+            decision == "reject"
+            and self.negotiation_enabled
+            and sla.get("counter_offer_allowed") is True
+        ):
             if not self.negotiation_enabled:
                 final = "reject"
                 negotiation_evidence = {
