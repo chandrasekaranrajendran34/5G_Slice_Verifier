@@ -134,10 +134,14 @@ class ExperimentRunner:
         ]
 
     def _validate_methods(self):
-        missing = [
-            arm["id"] for arm in self.enabled_arms
-            if not callable(self.method_registry.get(arm["id"]))
-        ]
+        missing = []
+        for arm in self.enabled_arms:
+            method = self.method_registry.get(arm["id"])
+            if not (
+                callable(method)
+                or callable(getattr(method, "run_batch", None))
+            ):
+                missing.append(arm["id"])
 
         if missing:
             raise ExperimentConfigurationError(
