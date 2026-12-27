@@ -3,6 +3,8 @@ import csv
 import hashlib
 import importlib
 import sys
+import os
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,22 +44,48 @@ def verify_datasets():
     return "5 seeds; 300 requests each"
 
 def verify_plans():
-    from slice_verifier.experiments.experiment_runner import (
-        ExperimentRunner, load_experiment_config
+    runner = ROOT / "scripts/run_all_experiments.py"
+
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(ROOT / "src")
+
+    result = subprocess.run(
+        [sys.executable, str(runner)],
+        cwd=str(ROOT),
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        universal_newlines=True,
     )
-    names = [
-        "E1_baseline_comparison.yaml",
-        "E2_agent_comparison.yaml",
-        "E3_verifier_ablation.yaml",
-        "E4_sla_renegotiation.yaml",
-        "E5_explanation_faithfulness.yaml",
+
+    print(result.stdout)
+
+    if result.returncode != 0:
+        raise RuntimeError(
+            "Main E1-E5 runner failed with exit code {}".format(
+                result.returncode
+            )
+        )
+
+    expected = [
+        "Registered arms: A1, A2, A3, A4, A5",
+        "Registered arms: B1, B2, B3",
+        "Registered arms: C1, C2",
+        "Registered arms: D1, D2",
+        "Registered arms: E5-A, E5-B",
+        "Experiments checked: 5",
+        "Failures: 0",
     ]
-    for name in names:
-        config = load_experiment_config(str(ROOT / "configs" / name))
-        result = ExperimentRunner(config).run(dry_run=True)
-        if result.get("status") != "validated_plan":
-            raise ValueError("{} failed dry-run: {}".format(name, result))
-    return "5/5 dry-run plans validated"
+
+    missing = [item for item in expected if item not in result.stdout]
+    if missing:
+        raise RuntimeError(
+            "Main runner output missing expected evidence: "
+            + "; ".join(missing)
+        )
+
+    return "5/5 main-runner dry-runs; all 14 enabled arms registered"
+
 
 def main():
     checks = [
