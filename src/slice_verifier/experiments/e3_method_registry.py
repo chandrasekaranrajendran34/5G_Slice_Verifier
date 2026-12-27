@@ -22,7 +22,7 @@ class E3VerifierAblationMethod:
         sla = item["sla_policy"]
 
         resources = self.components["resource"].assess(
-            request, capacity, sla
+            request, capacity
         )
         analyst = {
             "intent_summary": "E3 verifier ablation",
