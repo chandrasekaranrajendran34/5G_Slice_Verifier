@@ -51,7 +51,9 @@ class TestA3BatchScheduler(unittest.TestCase):
 
     def test_unavailable_solver_is_explicit(self):
         scheduler = A3BatchScheduler()
-        records = scheduler.run([make_item("r1", 1)])
+        from unittest.mock import patch
+        with patch.dict("sys.modules", {"scipy": None, "scipy.optimize": None}):
+            records = scheduler.run([make_item("r1", 1)])
         self.assertEqual(len(records), 1)
         self.assertEqual(records[0]["solver_status"], "solver_unavailable")
         self.assertEqual(records[0]["decision"], "not_evaluated")

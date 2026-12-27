@@ -31,7 +31,9 @@ def make_model():
 class TestA3Solver(unittest.TestCase):
 
     def test_missing_scipy_reports_unavailable(self):
-        result = solve_a3_milp(make_model())
+        from unittest.mock import patch
+        with patch.dict("sys.modules", {"scipy": None, "scipy.optimize": None}):
+            result = solve_a3_milp(make_model())
         self.assertEqual(result["status"], "solver_unavailable")
         self.assertFalse(result["optimal"])
 

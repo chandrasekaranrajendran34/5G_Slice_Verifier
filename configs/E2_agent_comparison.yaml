@@ -1,55 +1,63 @@
-# E2: Single-Agent versus Multi-Agent Comparison
-
 experiment:
   id: E2
   name: agent_architecture_comparison
-  description: >
-    Evaluate whether a multi-agent architecture improves
-    explainable 5G slice admission and SLA negotiation.
-  status: draft
+  description: 'Evaluate whether a multi-agent architecture improves explainable 5G
+    slice admission and SLA negotiation.
 
+    '
+  status: draft
 reproducibility:
-  seeds: [42, 43, 44, 45, 46]
+  seeds:
+  - 42
+  - 43
+  - 44
+  - 45
+  - 46
   matched_workloads: true
   preserve_raw_results: true
-
 simulation:
   environment: 5g_network_slice_simulator
   execution_platform: google_colab
   workload_profile: common_matched_workload
   request_count_per_seed: 300
   request_count_status: provisional
-  service_types: [eMBB, URLLC, mMTC]
-
+  service_types:
+  - eMBB
+  - URLLC
+  - mMTC
 comparison_arms:
-
-  - id: B1
-    name: Single LLM agent with verifier
-    architecture: single_agent
-    agents:
-      - unified_llm_agent
-    verifier_enabled: true
-    enabled: true
-
-  - id: B2
-    name: Multi-agent framework with verifier
-    architecture: multi_agent
-    agents:
-      - analyst
-      - negotiator
-    verifier_enabled: true
-    enabled: true
-
-  - id: B3
-    name: Complete proposed framework
-    architecture: hierarchical_multi_agent
-    agents:
-      - analyst
-      - negotiator
-      - verifier
-    verifier_enabled: true
-    enabled: true
-
+- id: B1
+  name: Single LLM agent with verifier
+  architecture: single_agent
+  agents:
+  - provider_admission
+  - resource_assessor
+  - verifier
+  verifier_enabled: true
+  enabled: true
+- id: B2
+  name: Multi-agent framework with verifier
+  architecture: multi_agent
+  agents:
+  - provider_analyst
+  - resource_assessor
+  - provider_admission
+  - provider_negotiation
+  - verifier
+  verifier_enabled: true
+  enabled: true
+- id: B3
+  name: Complete proposed framework
+  architecture: hierarchical_multi_agent
+  agents:
+  - coordinator
+  - provider_analyst
+  - resource_assessor
+  - provider_admission
+  - provider_negotiation
+  - verifier
+  verifier_enabled: true
+  enabled: true
 llm:
   provider: configurable
   model: configurable
@@ -60,38 +68,33 @@ llm:
   record_model_metadata: true
   record_token_usage: true
   record_llm_call_count: true
-
 admission:
   outcomes:
-    - admit
-    - reject
-    - counter_offer
+  - admit
+  - reject
+  - counter_offer
   enforce_capacity_constraints: true
   enforce_sla_constraints: true
   enforce_policy_constraints: true
   enforce_isolation_constraints: true
-
 evaluation:
   primary_metrics:
-    - admission_ratio
-    - sla_satisfaction
-    - decision_quality
-    - constraint_violation_rate
-
+  - admission_ratio
+  - sla_satisfaction
+  - decision_quality
+  - constraint_violation_rate
   secondary_metrics:
-    - mean_decision_latency_ms
-    - llm_call_count
-    - input_tokens
-    - output_tokens
-    - counter_offer_rate
-    - explanation_quality
-
+  - mean_decision_latency_ms
+  - llm_call_count
+  - input_tokens
+  - output_tokens
+  - counter_offer_rate
+  - explanation_quality
   statistical_analysis:
     report_mean: true
     report_standard_deviation: true
     confidence_interval: true
     paired_comparison: true
-
 outputs:
   root_directory: results/E2
   save_raw_decisions: true

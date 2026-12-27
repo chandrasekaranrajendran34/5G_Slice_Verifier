@@ -1,0 +1,95 @@
+experiment:
+  id: E5
+  name: explanation_faithfulness
+  description: Compare decision-only output with evidence-grounded explanations using
+    a common admission and deterministic verification pipeline.
+  status: draft
+reproducibility:
+  seeds:
+  - 42
+  - 43
+  - 44
+  - 45
+  - 46
+  matched_workloads: true
+  preserve_raw_results: true
+simulation:
+  environment: 5g_network_slice_simulator
+  execution_platform: google_colab
+  workload_profile: common_matched_workload
+  request_count_per_seed: 300
+  request_count_status: provisional
+  service_types:
+  - eMBB
+  - URLLC
+  - mMTC
+comparison_arms:
+- id: E5-A
+  name: Decision-only baseline
+  enabled: true
+  agents:
+  - resource_assessor
+  - provider_admission
+  - verifier
+  explanation_enabled: false
+- id: E5-B
+  name: Evidence-grounded explanation
+  enabled: true
+  agents:
+  - resource_assessor
+  - provider_admission
+  - verifier
+  - evidence_explainer
+  explanation_enabled: true
+llm:
+  provider: configurable
+  model: configurable
+  temperature: 0.1
+  max_tokens_per_request: 1024
+  total_token_budget_per_decision: 2048
+  timeout_seconds: 60
+  record_model_metadata: true
+  record_token_usage: true
+  record_llm_call_count: true
+admission:
+  outcomes:
+  - admit
+  - reject
+  - counter_offer
+  enforce_capacity_constraints: true
+  enforce_sla_constraints: true
+  enforce_policy_constraints: true
+  enforce_isolation_constraints: true
+evaluation:
+  primary_metrics:
+  - decision_equivalence_rate
+  - evidence_coverage
+  - unsupported_claim_rate
+  - decision_consistency_rate
+  secondary_metrics:
+  - explanation_completeness
+  - explanation_claim_count
+  - contradiction_count
+  - llm_call_count
+  - input_tokens
+  - output_tokens
+  statistical_analysis:
+    report_mean: true
+    report_standard_deviation: true
+    confidence_interval: true
+    paired_comparison: true
+outputs:
+  root_directory: results/E5
+  save_raw_decisions: true
+  save_agent_traces: true
+  save_aggregate_metrics: true
+  save_run_metadata: true
+explanation_evaluation:
+  method: deterministic_structured_evidence_checks
+  evidence_sources:
+  - final_decision
+  - verification_passed
+  - verification_result
+  - audit_record
+  explanation_must_not_change_decision: true
+  independent_human_judgement_claimed: false

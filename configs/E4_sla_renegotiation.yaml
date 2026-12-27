@@ -1,0 +1,90 @@
+experiment:
+  id: E4
+  name: sla_renegotiation
+  description: 'Evaluate whether a multi-agent architecture improves explainable 5G
+    slice admission and SLA negotiation.
+
+    '
+  status: draft
+reproducibility:
+  seeds:
+  - 42
+  - 43
+  - 44
+  - 45
+  - 46
+  matched_workloads: true
+  preserve_raw_results: true
+simulation:
+  environment: 5g_network_slice_simulator
+  execution_platform: google_colab
+  workload_profile: common_matched_workload
+  request_count_per_seed: 300
+  request_count_status: provisional
+  service_types:
+  - eMBB
+  - URLLC
+  - mMTC
+comparison_arms:
+- id: D1
+  name: Admission without SLA negotiation
+  enabled: true
+  agents:
+  - provider_analyst
+  - resource_assessor
+  - provider_admission
+  - verifier
+  negotiation_enabled: false
+- id: D2
+  name: Admission with policy-governed SLA negotiation
+  enabled: true
+  agents:
+  - provider_analyst
+  - resource_assessor
+  - provider_admission
+  - provider_negotiation
+  - verifier
+  negotiation_enabled: true
+llm:
+  provider: configurable
+  model: configurable
+  temperature: 0.1
+  max_tokens_per_request: 1024
+  total_token_budget_per_decision: 2048
+  timeout_seconds: 60
+  record_model_metadata: true
+  record_token_usage: true
+  record_llm_call_count: true
+admission:
+  outcomes:
+  - admit
+  - reject
+  - counter_offer
+  enforce_capacity_constraints: true
+  enforce_sla_constraints: true
+  enforce_policy_constraints: true
+  enforce_isolation_constraints: true
+evaluation:
+  primary_metrics:
+  - admission_ratio
+  - sla_satisfaction
+  - decision_quality
+  - constraint_violation_rate
+  secondary_metrics:
+  - mean_decision_latency_ms
+  - llm_call_count
+  - input_tokens
+  - output_tokens
+  - counter_offer_rate
+  - explanation_quality
+  statistical_analysis:
+    report_mean: true
+    report_standard_deviation: true
+    confidence_interval: true
+    paired_comparison: true
+outputs:
+  root_directory: results/E4
+  save_raw_decisions: true
+  save_agent_traces: true
+  save_aggregate_metrics: true
+  save_run_metadata: true

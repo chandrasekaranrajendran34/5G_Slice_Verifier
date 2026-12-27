@@ -182,3 +182,76 @@ def aggregate_run_metrics(run_metrics):
         )
         for name in metric_names
     }
+
+# A3_REQUEST_LEVEL_AGGREGATION_V1
+# Preserve existing per-run and statistical calculations while exposing
+# request-level totals across experiment runs.
+
+_calculate_run_metrics_base = calculate_run_metrics
+_aggregate_run_metrics_base = aggregate_run_metrics
+
+
+def calculate_run_metrics(records):
+    records = list(records)
+    result = _calculate_run_metrics_base(records)
+
+    solver_status_counts = {}
+    for record in records:
+        status = record.get("solver_status")
+        if status is not None:
+            solver_status_counts[status] = (
+                solver_status_counts.get(status, 0) + 1
+            )
+
+    result["solver_status_counts"] = solver_status_counts
+    return result
+
+
+def aggregate_run_metrics(run_metrics):
+    run_metrics = list(run_metrics)
+    result = _aggregate_run_metrics_base(run_metrics)
+
+    count_fields = (
+        "request_count",
+        "evaluated_request_count",
+        "not_evaluated_requests",
+        "admitted_requests",
+        "rejected_requests",
+    )
+
+    totals = {}
+    for field in count_fields:
+        totals[field] = sum(
+            int(metrics.get(field) or 0)
+            for metrics in run_metrics
+        )
+
+    total = totals["request_count"]
+    evaluated = totals["evaluated_request_count"]
+    admitted = totals["admitted_requests"]
+
+    result.update({
+        "total_requests": total,
+        "evaluated_request_count": evaluated,
+        "not_evaluated_requests": totals["not_evaluated_requests"],
+        "admitted_requests": admitted,
+        "rejected_requests": totals["rejected_requests"],
+        "overall_admission_ratio": (
+            float(admitted) / evaluated if evaluated else None
+        ),
+        "evaluation_coverage": (
+            float(evaluated) / total if total else None
+        ),
+    })
+
+    status_totals = {}
+    for metrics in run_metrics:
+        for status, count in (
+            metrics.get("solver_status_counts") or {}
+        ).items():
+            status_totals[status] = (
+                status_totals.get(status, 0) + int(count)
+            )
+
+    result["solver_status_counts"] = status_totals
+    return result

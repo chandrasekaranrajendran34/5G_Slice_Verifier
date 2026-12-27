@@ -34,6 +34,7 @@ class ProviderAdmissionAdapter:
         return {
             "decision": proposal["decision"],
             "reason": proposal["reason"],
+            "counter_offer": proposal.get("counter_offer"),
             "decision_id": decision_id,
             "timestamp_s": timestamp_s,
             "decision_latency_ms": decision_latency_ms,
