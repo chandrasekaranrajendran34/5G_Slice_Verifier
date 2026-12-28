@@ -124,3 +124,23 @@ def build_e1_method_registry():
         "A4": lambda: BatchArmAdapter("A4"),
         "A5": lambda: A5ArmAdapter(),
     }
+
+
+def build_e1_provider_method_registry():
+    """Return the official E1 registry with real API-backed A5.
+
+    The provider factory is imported lazily and instantiated only when
+    the A5 arm is actually constructed. Existing test registries remain
+    deterministic and do not require API credentials.
+    """
+    from slice_verifier.experiments.e1_provider_factory import (
+        build_e1_provider_backed_a5,
+    )
+
+    return {
+        "A1": lambda: BatchArmAdapter("A1"),
+        "A2": lambda: BatchArmAdapter("A2"),
+        "A3": lambda: A3ArmAdapter(),
+        "A4": lambda: BatchArmAdapter("A4"),
+        "A5": lambda: A5ArmAdapter(build_e1_provider_backed_a5()),
+    }

@@ -169,11 +169,37 @@ class TestE1BatchExecutor(unittest.TestCase):
             executor.run_seed(42, ["A1", "A1"])
 
 
+
+
 if __name__ == "__main__":
     unittest.main()
 
 
 class TestE1DecisionRecordValidation(unittest.TestCase):
+
+    def test_a5_inconsistent_total_token_accounting_is_rejected(self):
+        usage = {
+            "prompt_tokens": 120,
+            "completion_tokens": 35,
+            "total_tokens": 154,
+            "llm_calls": 2,
+        }
+        record = self.make_record(
+            arm_id="A5",
+            llm_driven=True,
+            api_execution=True,
+            provider="openai_compatible",
+            model="test-model",
+            llm_usage=usage,
+            input_tokens=120,
+            output_tokens=35,
+        )
+        with self.assertRaisesRegex(
+            ValueError, "total token accounting mismatch"
+        ):
+            E1BatchExecutor._validate_record(record, "A5", 42)
+
+
 
     def make_record(self, **overrides):
         record = {
@@ -238,8 +264,46 @@ class TestE1DecisionRecordValidation(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "A3 solver status"):
             E1BatchExecutor._validate_record(record, "A3", 42)
 
-    def test_a5_not_claimed_as_llm_driven(self):
-        record = self.make_record(arm_id="A5")
-        record["llm_driven"] = True
-        with self.assertRaisesRegex(ValueError, "not verified as LLM-driven"):
+    def test_a5_without_api_provenance_is_rejected(self):
+        record = self.make_record(arm_id="A5", llm_driven=True)
+        with self.assertRaisesRegex(ValueError, "real API execution"):
+            E1BatchExecutor._validate_record(record, "A5", 42)
+
+    def test_a5_with_complete_api_provenance_is_accepted(self):
+        usage = {
+            "prompt_tokens": 120,
+            "completion_tokens": 35,
+            "total_tokens": 155,
+            "llm_calls": 2,
+        }
+        record = self.make_record(
+            arm_id="A5",
+            llm_driven=True,
+            api_execution=True,
+            provider="openai_compatible",
+            model="test-model",
+            llm_usage=usage,
+            input_tokens=120,
+            output_tokens=35,
+        )
+        E1BatchExecutor._validate_record(record, "A5", 42)
+
+    def test_a5_inconsistent_token_accounting_is_rejected(self):
+        usage = {
+            "prompt_tokens": 120,
+            "completion_tokens": 35,
+            "total_tokens": 155,
+            "llm_calls": 2,
+        }
+        record = self.make_record(
+            arm_id="A5",
+            llm_driven=True,
+            api_execution=True,
+            provider="openai_compatible",
+            model="test-model",
+            llm_usage=usage,
+            input_tokens=121,
+            output_tokens=35,
+        )
+        with self.assertRaisesRegex(ValueError, "input token provenance"):
             E1BatchExecutor._validate_record(record, "A5", 42)

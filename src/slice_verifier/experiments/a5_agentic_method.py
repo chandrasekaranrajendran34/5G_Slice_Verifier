@@ -1,4 +1,4 @@
-"""A5 adapter connecting the six-agent Coordinator to the experiment runner."""
+"""A5 adapter connecting the Coordinator to the E1 experiment runner."""
 
 import time
 
@@ -7,10 +7,11 @@ from slice_verifier.agents.coordinator_agent import CoordinatorAgent
 
 
 class A5AgenticMethod:
-    """Wrap the existing Coordinator using the common experiment interface."""
+    """Wrap the Coordinator and capture per-request provider provenance."""
 
-    def __init__(self, coordinator=None):
+    def __init__(self, coordinator=None, provider=None):
         self.coordinator = coordinator or CoordinatorAgent()
+        self.provider = provider
 
     def __call__(
         self,
@@ -25,6 +26,7 @@ class A5AgenticMethod:
 
         decision_id = "A5-{}-{}".format(seed, request_id)
         verification_id = "VERIFY-{}-{}".format(seed, request_id)
+        negotiation_id = "NEG-{}-{}".format(seed, request_id)
 
         context = AgentContext(
             conversation_id="A5-{}-{}".format(seed, request_id),
@@ -39,6 +41,11 @@ class A5AgenticMethod:
             },
         )
 
+        if self.provider is not None:
+            reset_usage = getattr(self.provider, "reset_usage", None)
+            if callable(reset_usage):
+                reset_usage()
+
         started = time.perf_counter()
 
         result = self.coordinator.coordinate(
@@ -47,6 +54,7 @@ class A5AgenticMethod:
             capacity_snapshot=capacity_snapshot,
             decision_id=decision_id,
             verification_id=verification_id,
+            negotiation_id=negotiation_id,
             context=context,
             event_timestamp_s=timestamp_s,
         )
@@ -118,6 +126,29 @@ class A5AgenticMethod:
             else "partial" if verification_result else "unavailable"
         )
 
+        usage = {}
+        provider_name = None
+        model_name = None
+        api_execution = False
+        llm_driven = False
+
+        if self.provider is not None:
+            get_usage = getattr(self.provider, "get_usage", None)
+            if callable(get_usage):
+                usage = get_usage()
+
+            provider_name = getattr(
+                self.provider, "provider_name", None
+            )
+            model_name = getattr(self.provider, "model", None)
+
+            api_execution = (
+                provider_name == "openai_compatible"
+                and isinstance(usage, dict)
+                and usage.get("llm_calls", 0) > 0
+            )
+            llm_driven = api_execution
+
         return {
             "request_id": request_id,
             "decision": decision_mapping[final_decision],
@@ -155,6 +186,13 @@ class A5AgenticMethod:
             "performance_evidence_status": result.get(
                 "performance_evidence_status", "unavailable"
             ),
+            "provider": provider_name,
+            "model": model_name,
+            "api_execution": api_execution,
+            "llm_driven": llm_driven,
+            "llm_usage": usage,
+            "input_tokens": usage.get("prompt_tokens"),
+            "output_tokens": usage.get("completion_tokens"),
             "capacity_regime": capacity_regime,
             "seed": seed,
         }

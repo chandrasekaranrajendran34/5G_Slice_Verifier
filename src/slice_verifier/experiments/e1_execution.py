@@ -88,10 +88,52 @@ class E1BatchExecutor:
         if record.get("arm_id") != arm_id:
             raise ValueError("incorrect arm ID in decision record")
 
-        if arm_id == "A5" and record.get("llm_driven") is True:
-            raise ValueError(
-                "Current A5 implementation is not verified as LLM-driven"
-            )
+        if arm_id == "A5":
+            if record.get("llm_driven") is not True:
+                raise ValueError("A5 must be genuinely LLM-driven")
+
+            if record.get("api_execution") is not True:
+                raise ValueError("A5 must confirm real API execution")
+
+            if record.get("provider") != "openai_compatible":
+                raise ValueError("A5 requires the approved API provider")
+
+            model = record.get("model")
+            if not isinstance(model, str) or not model.strip():
+                raise ValueError("A5 must record its actual model")
+
+            usage = record.get("llm_usage")
+            if not isinstance(usage, dict):
+                raise ValueError("A5 must record API token usage")
+
+            if (
+                isinstance(usage.get("llm_calls"), bool)
+                or not isinstance(usage.get("llm_calls"), int)
+                or usage["llm_calls"] <= 0
+            ):
+                raise ValueError("A5 must record at least one API call")
+
+            for field in ("prompt_tokens", "completion_tokens", "total_tokens"):
+                value = usage.get(field)
+                if (
+                    isinstance(value, bool)
+                    or not isinstance(value, int)
+                    or value < 0
+                ):
+                    raise ValueError(
+                        "A5 has invalid or missing {} usage".format(field)
+                    )
+
+            if usage["total_tokens"] != (
+                usage["prompt_tokens"] + usage["completion_tokens"]
+            ):
+                raise ValueError("A5 total token accounting mismatch")
+
+            if record.get("input_tokens") != usage["prompt_tokens"]:
+                raise ValueError("A5 input token provenance mismatch")
+
+            if record.get("output_tokens") != usage["completion_tokens"]:
+                raise ValueError("A5 output token provenance mismatch")
 
         return record
 
