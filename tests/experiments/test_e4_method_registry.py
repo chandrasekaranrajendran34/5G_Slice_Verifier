@@ -166,5 +166,18 @@ class TestE4SlaRenegotiation(unittest.TestCase):
         verifier.assert_not_called()
 
 
+
+    def test_provider_usage_isolated_between_requests(self):
+        for arm_id in ("D1", "D2"):
+            with self.subTest(arm=arm_id):
+                method = build_e4_method_registry()[arm_id]()
+
+                first = method(self.item)
+                second = method(self.item)
+
+                self.assertGreater(first["usage"]["llm_calls"], 0)
+                self.assertGreater(first["usage"]["total_tokens"], 0)
+                self.assertEqual(second["usage"], first["usage"])
+
 if __name__ == "__main__":
     unittest.main()

@@ -10,6 +10,7 @@ from .token_tracker import TokenTracker
 
 
 class OpenAICompatibleProvider(LLMProvider):
+    provider_name = "openai_compatible"
 
     def __init__(
         self,
@@ -139,7 +140,7 @@ class OpenAICompatibleProvider(LLMProvider):
                 ),
             )
 
-        except (ValueError, TypeError, KeyError) as exc:
+        except (ValueError, TypeError, KeyError, AttributeError) as exc:
             self.tracker.record(calls=1)
             return LLMResponse(
                 content="",

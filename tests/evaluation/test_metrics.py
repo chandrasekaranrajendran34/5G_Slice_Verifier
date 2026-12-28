@@ -104,6 +104,44 @@ class TestAggregation(unittest.TestCase):
         result = aggregate_values([5])
         self.assertIsNone(result["confidence_interval"])
 
+    def test_aggregate_decision_and_token_totals(self):
+        runs = [
+            calculate_run_metrics([
+                {
+                    "decision": "admit",
+                    "input_tokens": 20,
+                    "output_tokens": 10,
+                },
+                {
+                    "decision": "counter_offer",
+                    "input_tokens": 30,
+                    "output_tokens": 15,
+                },
+            ]),
+            calculate_run_metrics([
+                {
+                    "decision": "reject",
+                    "input_tokens": 40,
+                    "output_tokens": 20,
+                },
+                {
+                    "decision": "counter_offer",
+                    "input_tokens": 10,
+                    "output_tokens": 5,
+                },
+            ]),
+        ]
+
+        result = aggregate_run_metrics(runs)
+
+        self.assertEqual(result["counter_offer_requests"], 2)
+        self.assertEqual(result["admitted_requests"], 1)
+        self.assertEqual(result["rejected_requests"], 1)
+        self.assertEqual(result["total_input_tokens"], 100)
+        self.assertEqual(result["total_output_tokens"], 50)
+        self.assertEqual(result["token_measurement_count"], 4)
+        self.assertEqual(result["total_requests"], 4)
+
     def test_aggregate_run_metrics(self):
         runs = [
             {"admission_ratio": 0.5, "sla_satisfaction": None},

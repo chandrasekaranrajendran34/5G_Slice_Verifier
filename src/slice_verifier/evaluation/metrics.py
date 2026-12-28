@@ -208,8 +208,30 @@ def calculate_run_metrics(records):
 
 
 def aggregate_run_metrics(run_metrics):
+    """Aggregate run-level metrics across seeds.
+
+    Rate and mean metrics retain their run-level statistical treatment.
+    Count and token fields are summed across runs.
+    """
+
     run_metrics = list(run_metrics)
-    result = _aggregate_run_metrics_base(run_metrics)
+
+    metric_names = (
+        "admission_ratio",
+        "rejection_rate",
+        "counter_offer_rate",
+        "sla_satisfaction",
+        "constraint_violation_rate",
+        "mean_decision_latency_ms",
+        "mean_resource_utilization",
+    )
+
+    result = {
+        name: aggregate_values(
+            [run.get(name) for run in run_metrics]
+        )
+        for name in metric_names
+    }
 
     count_fields = (
         "request_count",
@@ -217,37 +239,42 @@ def aggregate_run_metrics(run_metrics):
         "not_evaluated_requests",
         "admitted_requests",
         "rejected_requests",
+        "counter_offer_requests",
+        "token_measurement_count",
     )
 
-    totals = {}
-    for field in count_fields:
-        totals[field] = sum(
-            int(metrics.get(field) or 0)
-            for metrics in run_metrics
-        )
+    totals = {
+        field: sum(int(run.get(field) or 0) for run in run_metrics)
+        for field in count_fields
+    }
 
-    total = totals["request_count"]
+    result.update(totals)
+
+    result["total_requests"] = totals["request_count"]
+
     evaluated = totals["evaluated_request_count"]
     admitted = totals["admitted_requests"]
+    total = totals["request_count"]
 
-    result.update({
-        "total_requests": total,
-        "evaluated_request_count": evaluated,
-        "not_evaluated_requests": totals["not_evaluated_requests"],
-        "admitted_requests": admitted,
-        "rejected_requests": totals["rejected_requests"],
-        "overall_admission_ratio": (
-            float(admitted) / evaluated if evaluated else None
-        ),
-        "evaluation_coverage": (
-            float(evaluated) / total if total else None
-        ),
-    })
+    result["overall_admission_ratio"] = (
+        float(admitted) / evaluated if evaluated else None
+    )
+    result["evaluation_coverage"] = (
+        float(evaluated) / total if total else None
+    )
+
+    for field in ("total_input_tokens", "total_output_tokens"):
+        values = [
+            _number(run.get(field))
+            for run in run_metrics
+            if _number(run.get(field)) is not None
+        ]
+        result[field] = sum(values) if values else None
 
     status_totals = {}
-    for metrics in run_metrics:
+    for run in run_metrics:
         for status, count in (
-            metrics.get("solver_status_counts") or {}
+            run.get("solver_status_counts") or {}
         ).items():
             status_totals[status] = (
                 status_totals.get(status, 0) + int(count)

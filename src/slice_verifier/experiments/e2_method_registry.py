@@ -163,6 +163,8 @@ class B2MultiAgentMethod:
             raise ValueError("Unsupported tenant response")
 
         c = self.components
+        c["provider"].reset_usage()
+
         request = item["request"]
         capacity = item["capacity_snapshot"]
         sla = item["sla_policy"]

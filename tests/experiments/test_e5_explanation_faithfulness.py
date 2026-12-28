@@ -112,5 +112,27 @@ class TestE5ExplanationFaithfulness(unittest.TestCase):
         self.assertFalse(result["resource_reservation_performed"])
 
 
+
+    def test_default_pipeline_provider_usage_isolated_between_requests(self):
+        import copy
+        from tests.experiments.test_e2_b2_negotiation import (
+            TestE2B2Negotiation,
+        )
+
+        fixture = TestE2B2Negotiation()
+        fixture.setUp()
+        item = copy.deepcopy(fixture.item)
+
+        for arm_id in ("E5-A", "E5-B"):
+            with self.subTest(arm=arm_id):
+                method = build_e5_method_registry()[arm_id]()
+
+                first = method(copy.deepcopy(item))
+                second = method(copy.deepcopy(item))
+
+                self.assertGreater(first["usage"]["llm_calls"], 0)
+                self.assertGreater(first["usage"]["total_tokens"], 0)
+                self.assertEqual(second["usage"], first["usage"])
+
 if __name__ == "__main__":
     unittest.main()

@@ -258,6 +258,62 @@ class TestExperimentRunnerBatchIntegration(unittest.TestCase):
         self.assertEqual(len(data["records"]), 0)
         self.assertEqual(result["status"], "completed_with_errors")
 
+    def test_complete_batch_failure_is_counted_in_aggregate(self):
+        self.methods["A1"] = MockBatchMethod("A1", fail=True)
+
+        runner = self.make_runner()
+        result = runner.run(dry_run=False)
+
+        aggregate = result["summary"]["aggregate_metrics"]["A1"]
+        run_data = json.loads(
+            (self.output_root / "run_42_A1.json").read_text()
+        )
+
+        self.assertEqual(run_data["metadata"]["attempted_requests"], 3)
+        self.assertEqual(run_data["metadata"]["completed_requests"], 0)
+        self.assertEqual(run_data["metadata"]["error_count"], 3)
+
+        self.assertEqual(aggregate["attempted_requests"], 3)
+        self.assertEqual(aggregate["completed_requests"], 0)
+        self.assertEqual(aggregate["execution_error_count"], 3)
+        self.assertEqual(aggregate["total_requests"], 3)
+        self.assertEqual(aggregate["request_count"], 0)
+        self.assertEqual(aggregate["evaluation_coverage"], 0.0)
+
+    def test_partial_per_request_failure_is_counted_in_aggregate(self):
+        def partially_failing_method(**kwargs):
+            request_id = kwargs["request"]["request_id"]
+            if request_id == "REQ-002":
+                raise RuntimeError("controlled request failure")
+            return {
+                "request_id": request_id,
+                "decision": "admit",
+                "decision_latency_ms": None,
+            }
+
+        methods = dict(self.methods)
+        methods["A1"] = partially_failing_method
+
+        runner = self.make_runner(methods=methods)
+        result = runner.run(dry_run=False)
+
+        aggregate = result["summary"]["aggregate_metrics"]["A1"]
+        run_data = json.loads(
+            (self.output_root / "run_42_A1.json").read_text()
+        )
+
+        self.assertEqual(len(run_data["records"]), 2)
+        self.assertEqual(len(run_data["errors"]), 1)
+
+        self.assertEqual(aggregate["attempted_requests"], 3)
+        self.assertEqual(aggregate["completed_requests"], 2)
+        self.assertEqual(aggregate["execution_error_count"], 1)
+        self.assertEqual(aggregate["total_requests"], 3)
+        self.assertEqual(aggregate["request_count"], 2)
+        self.assertAlmostEqual(
+            aggregate["evaluation_coverage"], 2 / 3
+        )
+
     def test_batch_output_with_unknown_request_is_rejected(self):
         class InvalidBatchMethod:
             def __call__(self, **kwargs):

@@ -122,5 +122,20 @@ class TestE2MethodRegistry(unittest.TestCase):
                 )
 
 
+    def test_provider_usage_does_not_accumulate_between_requests(self):
+        for arm_id in ("B1", "B2", "B3"):
+            with self.subTest(arm=arm_id):
+                method = self.registry[arm_id]()
+
+                first = method(self.item)
+                second = method(self.item)
+
+                self.assertGreater(first["usage"]["llm_calls"], 0)
+                self.assertEqual(
+                    second["usage"],
+                    first["usage"],
+                    "Usage accumulated across requests for {}".format(arm_id),
+                )
+
 if __name__ == "__main__":
     unittest.main()

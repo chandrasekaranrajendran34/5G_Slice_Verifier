@@ -227,6 +227,14 @@ class ExperimentRunner:
 
         all_run_metrics = []
         arm_request_orders = {}
+        arm_execution_totals = {
+            arm["id"]: {
+                "attempted_requests": 0,
+                "completed_requests": 0,
+                "execution_error_count": 0,
+            }
+            for arm in self.enabled_arms
+        }
         any_errors = False
 
         try:
@@ -309,7 +317,7 @@ class ExperimentRunner:
                                 )
 
                                 latency = record["decision_latency_ms"]
-                                if (
+                                if latency is not None and (
                                     isinstance(latency, bool)
                                     or not isinstance(latency, (int, float))
                                     or not math.isfinite(latency)
@@ -345,9 +353,10 @@ class ExperimentRunner:
                             "Incomplete outcome count for {}".format(arm_id)
                         )
 
-                    successful_ids = [
-                        record["request_id"] for record in records
-                    ]
+                    execution_totals = arm_execution_totals[arm_id]
+                    execution_totals["attempted_requests"] += len(items)
+                    execution_totals["completed_requests"] += len(records)
+                    execution_totals["execution_error_count"] += len(errors)
 
                     if arm_id not in arm_request_orders:
                         arm_request_orders[arm_id] = {}
@@ -372,6 +381,7 @@ class ExperimentRunner:
                             "seed": seed,
                             "arm_id": arm_id,
                             "expected_requests": self.expected_requests,
+                            "attempted_requests": len(items),
                             "completed_requests": len(records),
                             "error_count": len(errors),
                             "metrics": metrics,
@@ -395,7 +405,20 @@ class ExperimentRunner:
                     for item in all_run_metrics
                     if item["arm_id"] == arm["id"]
                 ]
-                aggregate[arm["id"]] = aggregate_run_metrics(arm_runs)
+                arm_id = arm["id"]
+                arm_aggregate = aggregate_run_metrics(arm_runs)
+                execution_totals = arm_execution_totals[arm_id]
+
+                attempted = execution_totals["attempted_requests"]
+                evaluated = arm_aggregate["evaluated_request_count"]
+
+                arm_aggregate.update(execution_totals)
+                arm_aggregate["total_requests"] = attempted
+                arm_aggregate["evaluation_coverage"] = (
+                    float(evaluated) / attempted if attempted else None
+                )
+
+                aggregate[arm_id] = arm_aggregate
 
             summary = {
                 "experiment_id": self.experiment_id,
