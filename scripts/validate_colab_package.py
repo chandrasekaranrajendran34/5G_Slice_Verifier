@@ -1,5 +1,7 @@
 """Validate runtime, frozen datasets and all E1-E5 dry-run plans."""
 import csv
+import json
+import yaml
 import hashlib
 import importlib
 import sys
@@ -35,13 +37,66 @@ def verify_checksums():
     return "{} files verified".format(count)
 
 def verify_datasets():
-    for seed in (42, 43, 44, 45, 46):
-        path = ROOT / "data/generated/seed_{}/service_requests.csv".format(seed)
+    workload_path = ROOT / "configs/workload_generation.yaml"
+    e1_path = ROOT / "configs/E1_baseline_comparison.yaml"
+
+    workload_config = yaml.safe_load(
+        workload_path.read_text(encoding="utf-8")
+    )
+    e1_config = yaml.safe_load(
+        e1_path.read_text(encoding="utf-8")
+    )
+
+    expected_requests = workload_config["workload"]["requests_per_seed"]
+    seeds = workload_config["reproducibility"]["random_seeds"]
+
+    e1_simulation = e1_config["simulation"]
+    if e1_simulation["request_count_per_seed"] != expected_requests:
+        raise ValueError(
+            "E1 request count does not match workload configuration"
+        )
+
+    request_count_status = e1_simulation.get("request_count_status")
+    if request_count_status != "provisional":
+        raise ValueError(
+            "Expected E1 request_count_status to remain provisional; "
+            "found {!r}".format(request_count_status)
+        )
+
+    for seed in seeds:
+        seed_dir = ROOT / "data/generated/seed_{}".format(seed)
+        path = seed_dir / "service_requests.csv"
+        manifest_path = seed_dir / "manifest.json"
+
         with path.open(encoding="utf-8", newline="") as handle:
             count = sum(1 for _ in csv.DictReader(handle))
-        if count != 300:
-            raise ValueError("{} has {} requests, expected 300".format(path, count))
-    return "5 seeds; 300 requests each"
+
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest_count = manifest.get("request_count")
+
+        if count != expected_requests:
+            raise ValueError(
+                "{} has {} requests, expected {}".format(
+                    path, count, expected_requests
+                )
+            )
+
+        if manifest_count != expected_requests:
+            raise ValueError(
+                "{} declares {} requests, expected {}".format(
+                    manifest_path, manifest_count, expected_requests
+                )
+            )
+
+        if manifest.get("seed") != seed:
+            raise ValueError(
+                "{} has an incorrect seed declaration".format(manifest_path)
+            )
+
+    return (
+        "{} seeds; {} requests each; E1 request count remains provisional"
+        .format(len(seeds), expected_requests)
+    )
 
 def verify_plans():
     runner = ROOT / "scripts/run_all_experiments.py"

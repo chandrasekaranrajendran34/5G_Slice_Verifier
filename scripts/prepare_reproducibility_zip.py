@@ -17,7 +17,7 @@ INCLUDE = [
     "experiments", "figures", "notebooks", "scripts", "src", "tests",
 ]
 
-EXCLUDED_DIRS = {".git", ".venv", "venv", "__pycache__", ".pytest_cache",
+EXCLUDED_DIRS = {".git", ".venv", "venv", ".pre_pilot_backup", "__pycache__", ".pytest_cache",
                  ".mypy_cache", "results", "dist"}
 EXCLUDED_SUFFIXES = {".bak", ".pyc", ".pyo"}
 EXCLUDED_NAMES = {".env"}
