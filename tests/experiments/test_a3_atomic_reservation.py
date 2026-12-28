@@ -50,6 +50,18 @@ class TestA3AtomicReservation(unittest.TestCase):
         self.assertTrue(
             all(r.get("solver_status") == "invalid_solution" for r in records)
         )
+        self.assertTrue(
+            all(r["solution_validation_status"] == "failed" for r in records)
+        )
+        self.assertTrue(
+            all(r["solution_validation_passed"] is False for r in records)
+        )
+        self.assertTrue(
+            all(r["solution_validation_errors"] for r in records)
+        )
+        self.assertTrue(
+            all(r["decision"] == "not_evaluated" for r in records)
+        )
         self.assertEqual(reserve.call_count, 0)
 
     def test_unknown_solver_selection_reserves_nothing(self):

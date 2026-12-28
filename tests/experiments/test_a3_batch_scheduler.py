@@ -55,14 +55,30 @@ class TestA3BatchScheduler(unittest.TestCase):
         with patch.dict("sys.modules", {"scipy": None, "scipy.optimize": None}):
             records = scheduler.run([make_item("r1", 1)])
         self.assertEqual(len(records), 1)
-        self.assertEqual(records[0]["solver_status"], "solver_unavailable")
-        self.assertEqual(records[0]["decision"], "not_evaluated")
+        record = records[0]
+        self.assertEqual(record["solver_status"], "solver_unavailable")
+        self.assertEqual(record["decision"], "not_evaluated")
+        self.assertEqual(record["solution_validation_status"], "not_run")
+        self.assertIsNone(record["solution_validation_passed"])
+        self.assertIsNone(record["resource_feasibility"])
+        self.assertIsNone(record["verification_passed"])
 
     def test_successful_solver_returns_decision(self):
         scheduler = A3BatchScheduler(solver_function=successful_solver)
         records = scheduler.run([make_item("r1", 1)])
-        self.assertEqual(records[0]["solver_status"], "optimal")
-        self.assertEqual(records[0]["decision"], "admit")
+        record = records[0]
+        self.assertEqual(record["solver_status"], "optimal")
+        self.assertEqual(record["decision"], "admit")
+        self.assertTrue(record["sla_policy_compatibility"])
+        self.assertEqual(record["sla_policy_compatibility"], record["sla_compatible"])
+        self.assertTrue(record["sla_policy_checks"])
+        self.assertEqual(record["sla_violated_constraints"], [])
+        self.assertIsNone(record["resource_feasibility"])
+        self.assertIsNone(record["verification_passed"])
+        self.assertEqual(record["verification_evidence_status"], "partial")
+        self.assertEqual(record["solution_validation_status"], "passed")
+        self.assertTrue(record["solution_validation_passed"])
+        self.assertEqual(record["solution_validation_errors"], [])
 
     def test_requests_are_grouped_by_window(self):
         scheduler = A3BatchScheduler(solver_function=successful_solver)

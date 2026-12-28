@@ -60,6 +60,46 @@ class TestBatchScheduler(unittest.TestCase):
             records = BatchScheduler().run(self.items, policy)
             self.assertEqual(len(records), 300)
 
+    def test_canonical_verification_evidence_for_all_batch_arms(self):
+        for policy in ("A1", "A2", "A4"):
+            records = BatchScheduler().run(self.items, policy)
+
+            self.assertEqual(len(records), 300)
+
+            for record in records:
+                self.assertEqual(
+                    record["resource_feasibility"],
+                    record["resource_feasible"],
+                )
+                self.assertEqual(
+                    record["sla_policy_compatibility"],
+                    record["sla_compatible"],
+                )
+                self.assertEqual(
+                    record["verification_passed"],
+                    (
+                        record["resource_feasibility"]
+                        and record["sla_policy_compatibility"]
+                    ),
+                )
+                self.assertEqual(
+                    record["decision"],
+                    "admit" if record["verification_passed"] else "reject",
+                )
+                self.assertEqual(
+                    record["verification_evidence_status"],
+                    "available",
+                )
+                self.assertIsInstance(record["resource_checks"], dict)
+                self.assertIsInstance(record["sla_policy_checks"], dict)
+                self.assertIsInstance(
+                    record["violated_constraints"], list
+                )
+                self.assertEqual(
+                    record["performance_evidence_status"],
+                    "unavailable",
+                )
+
     def test_invalid_policy_rejected(self):
         with self.assertRaises(ValueError):
             BatchScheduler().run(self.items, "A3")

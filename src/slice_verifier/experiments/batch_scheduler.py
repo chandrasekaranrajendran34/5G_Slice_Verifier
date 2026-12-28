@@ -244,12 +244,30 @@ class BatchScheduler:
                             decision_time - request["arrival_time_s"]
                         ),
                         "decision_latency_ms": None,
+                        # Legacy fields retained for compatibility.
                         "resource_feasible": (
                             resource_result["resource_feasibility"]
                         ),
                         "sla_compatible": (
                             sla_result["sla_policy_compatibility"]
                         ),
+
+                        # Canonical deterministic verification evidence.
+                        "resource_feasibility": (
+                            resource_result["resource_feasibility"]
+                        ),
+                        "sla_policy_compatibility": (
+                            sla_result["sla_policy_compatibility"]
+                        ),
+                        "verification_passed": feasible,
+                        "verification_evidence_status": "available",
+                        "resource_checks": resource_result["checks"],
+                        "sla_policy_checks": sla_result["checks"],
+                        "violated_constraints": (
+                            resource_result["violated_constraints"]
+                            + sla_result["violated_constraints"]
+                        ),
+
                         "allocation": allocation,
                         "reservation": reservation,
                         "performance_evidence_status": "unavailable",

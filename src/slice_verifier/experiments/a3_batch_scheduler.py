@@ -124,6 +124,7 @@ class A3BatchScheduler:
 
             candidates = []
             compatibility = {}
+            sla_evidence = {}
 
             for item in items:
                 request = item["request"]
@@ -138,6 +139,9 @@ class A3BatchScheduler:
                     if isinstance(sla_result, dict) else sla_result
                 )
                 compatibility[request["request_id"]] = compatible
+                sla_evidence[request["request_id"]] = (
+                    sla_result if isinstance(sla_result, dict) else {}
+                )
 
                 duration = float(request["duration_s"])
                 if not math.isfinite(duration) or duration <= 0:
@@ -162,6 +166,12 @@ class A3BatchScheduler:
             status = result.get("status", "solver_error")
             selected = set(result.get("selected_request_ids", []))
 
+            # Whole-solution validation is distinct from per-request
+            # resource feasibility.
+            solution_validation_status = "not_run"
+            solution_validation_errors = []
+            solution_validation_passed = None
+
             # Reserve only after a confirmed optimal solver result.
             if status == "optimal":
                 valid_ids = {x["request_id"] for x in candidates}
@@ -179,9 +189,13 @@ class A3BatchScheduler:
                     selected_request_ids=selected,
                     existing_reservations=existing_for_validation,
                 )
-                validation_errors = validation['errors']
-                if not validation['valid']:
-                    status = 'invalid_solution'
+                solution_validation_errors = validation["errors"]
+                solution_validation_passed = validation["valid"]
+                solution_validation_status = (
+                    "passed" if validation["valid"] else "failed"
+                )
+                if not validation["valid"]:
+                    status = "invalid_solution"
                     selected = set()
                 for request_id in sorted(selected):
                     candidate = next(
@@ -227,7 +241,35 @@ class A3BatchScheduler:
                         decision_time -
                         float(request["arrival_time_s"])
                     ),
+                    # Legacy SLA field retained for compatibility.
                     "sla_compatible": compatible,
+
+                    # Canonical per-request SLA evidence.
+                    "sla_policy_compatibility": compatible,
+                    "sla_policy_checks": sla_evidence[request_id].get(
+                        "checks", {}
+                    ),
+                    "sla_violated_constraints": sla_evidence[
+                        request_id
+                    ].get("violated_constraints", []),
+
+                    # Individual resource feasibility is not evaluated
+                    # by the whole-solution A3 validator.
+                    "resource_feasibility": None,
+                    "verification_passed": None,
+                    "verification_evidence_status": "partial",
+
+                    # Evidence applies to the complete MILP solution.
+                    "solution_validation_status": (
+                        solution_validation_status
+                    ),
+                    "solution_validation_passed": (
+                        solution_validation_passed
+                    ),
+                    "solution_validation_errors": (
+                        solution_validation_errors
+                    ),
+
                     "decision": decision,
                     "solver_status": status,
                     "solver": result.get("solver"),

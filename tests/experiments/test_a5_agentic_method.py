@@ -65,6 +65,48 @@ class A5AgenticMethodTests(unittest.TestCase):
         result, _ = self.run_adapter("admit")
         self.assertEqual(result["request_id"], "REQ-001")
 
+    def test_nested_verification_evidence_is_propagated(self):
+        coordinator = StubCoordinator({
+            "final_decision": "admit",
+            "verification_passed": True,
+            "verification": {
+                "verification_passed": True,
+                "verification_result": {
+                    "verification_passed": True,
+                    "resource_feasibility": True,
+                    "sla_policy_compatibility": True,
+                    "checks": {
+                        "resource": {"bandwidth": True},
+                        "sla": {"service_type": True},
+                    },
+                    "violated_constraints": [],
+                    "performance_evidence_status": "unavailable",
+                },
+            },
+            "performance_evidence_status": "unavailable",
+        })
+        result = A5AgenticMethod(coordinator=coordinator)(
+            self.request, self.capacity, self.policy, "normal", 42
+        )
+
+        self.assertTrue(result["verification_passed"])
+        self.assertTrue(result["resource_feasibility"])
+        self.assertTrue(result["sla_policy_compatibility"])
+        self.assertEqual(result["verification_evidence_status"], "available")
+        self.assertEqual(result["resource_checks"], {"bandwidth": True})
+        self.assertEqual(result["sla_policy_checks"], {"service_type": True})
+        self.assertEqual(result["violated_constraints"], [])
+        self.assertEqual(result["performance_evidence_status"], "unavailable")
+
+    def test_missing_nested_verification_is_not_inferred(self):
+        result, _ = self.run_adapter("admit")
+
+        self.assertIsNone(result["verification_passed"])
+        self.assertIsNone(result["resource_feasibility"])
+        self.assertIsNone(result["sla_policy_compatibility"])
+        self.assertEqual(result["verification_evidence_status"], "unavailable")
+        self.assertTrue(result["coordinator_verification_passed"])
+
     def test_latency_is_nonnegative(self):
         result, _ = self.run_adapter("admit")
         self.assertGreaterEqual(result["decision_latency_ms"], 0.0)
